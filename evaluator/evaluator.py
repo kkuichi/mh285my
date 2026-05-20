@@ -1,7 +1,7 @@
 """
-Jednoduché hodnotenie kvízu pomocou Ollama.
+Hodnotenie študentských odpovedí pomocou Ollama.
 
-Skript načíta odpovede študentov zo CSV súboru, každú odpoveď pošle do
+Skript načíta odpovede študentov z CSV súboru, každú odpoveď pošle do
 modelu cez Ollama API, vypíše priebeh hodnotenia a uloží výsledky do CSV.
 """
 

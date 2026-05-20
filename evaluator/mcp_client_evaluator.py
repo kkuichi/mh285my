@@ -1,5 +1,5 @@
 """
-Jednoduché hodnotenie kvízu pomocou Ollama a MCP znalostnej bázy.
+Hodnotenie študentských odpovedí pomocou Ollama a MCP znalostnej bázy.
 
 Skript načíta odpovede zo CSV, pre každú otázku si cez MCP server načíta
 kontext zo znalostnej bázy, zavolá model a uloží výsledky do jedného CSV.
@@ -80,7 +80,7 @@ def parse_json_response(text: str) -> dict | None:
 
 
 def call_ollama(prompt: str) -> tuple[str, float]:
-    """Pošle prompt do Ollama a vráti odpoveď spolu s časom spracovania."""
+    """Pošle prompt do Ollama API a vráti odpoveď spolu s časom spracovania."""
     start = time.time()
     full_response = ""
 
@@ -88,7 +88,6 @@ def call_ollama(prompt: str) -> tuple[str, float]:
         requests.get(OLLAMA_BASE_URL, timeout=5)
     except requests.exceptions.ConnectionError:
         print(f"Chyba: Nedá sa pripojiť k Ollama na {OLLAMA_BASE_URL}")
-        print("Skontroluj, či beží 'ollama serve'.")
         sys.exit(1)
 
     payload = {
@@ -122,7 +121,7 @@ def call_ollama(prompt: str) -> tuple[str, float]:
 
 
 def calculate_wasserstein_distance(values_a: list[float], values_b: list[float]) -> float:
-    """Vypočíta 1D Wassersteinovu vzdialenosť pre normalizované hodnotenia."""
+    """Vypočíta Wassersteinovu vzdialenosť pre hodnotenia."""
     if not values_a or not values_b:
         return float("nan")
 
