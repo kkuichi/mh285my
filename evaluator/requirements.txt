@@ -1,0 +1,7 @@
+pandas
+numpy
+requests
+mcp
+torch
+transformers
+accelerate

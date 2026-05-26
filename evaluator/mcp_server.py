@@ -45,6 +45,11 @@ PATTERN_FILES = {
     "visitor": "visitor",
 }
 
+PATTERN_FILE_FALLBACKS = {
+    "iterable": ["iterator"],
+    "iterator": ["iterable"],
+}
+
 
 # ---------------------------- POMOCNÉ FUNKCIE ----------------------------
 
@@ -80,6 +85,24 @@ def pattern_to_file(pattern: str) -> str:
     return PATTERN_FILES.get(key, key.replace(" ", "_"))
 
 
+def read_pattern_text(directory: Path, pattern: str) -> str:
+    """Precita subor pre vzor a skusi aj zname aliasy nazvov."""
+    if not pattern:
+        return ""
+
+    names = [pattern, *PATTERN_FILE_FALLBACKS.get(pattern, [])]
+    for name in names:
+        text = read_text(directory / f"{name}.md")
+        if text:
+            return text
+    return ""
+
+
+def append_line(payload: dict, key: str, line: str) -> None:
+    """Prida riadok do textovej polozky payloadu."""
+    payload[key] += line + "\n"
+
+
 def parse_question_file(text: str, question_id: str) -> dict:
     """Rozdelí markdown otázky podľa presných nadpisov používaných v KB."""
     payload = empty_payload(question_id)
@@ -88,9 +111,15 @@ def parse_question_file(text: str, question_id: str) -> dict:
     for line in text.splitlines():
         stripped = line.strip()
 
-        if stripped.startswith("Pattern:"):
+        if stripped.startswith(("Pattern:", "Vzor:")):
             pattern = stripped.split(":", 1)[1].strip()
             payload["vzor"] = pattern_to_file(pattern)
+            current_key = None
+            continue
+
+        if stripped.startswith("Question:"):
+            append_line(payload, "zadanie", stripped.split(":", 1)[1].strip())
+            current_key = "zadanie"
             continue
 
         if stripped.startswith("## "):
@@ -98,8 +127,24 @@ def parse_question_file(text: str, question_id: str) -> dict:
             current_key = QUESTION_SECTIONS.get(heading)
             continue
 
+        if stripped.lower().startswith((
+            "spravne riesenie:",
+            "spravne riešenie:",
+            "spravné riesenie:",
+            "správne riešenie:",
+        )):
+            current_key = "referencne_riesenie"
+            after_colon = stripped.split(":", 1)[1].strip()
+            if after_colon:
+                append_line(payload, current_key, after_colon)
+            continue
+
+        if stripped.startswith("ID:"):
+            current_key = None
+            continue
+
         if current_key:
-            payload[current_key] += line + "\n"
+            append_line(payload, current_key, line)
 
     for key, value in payload.items():
         if isinstance(value, str):
@@ -125,8 +170,12 @@ def get_spravne_riesenie(question_id: str) -> dict:
     pattern = payload["vzor"]
 
     if pattern:
-        payload["hodnotiace_kriteria"] = read_text(CRITERIA_DIR / f"{pattern}.md")
-        payload["teoreticky_kontext"] = read_text(LECTURES_DIR / f"{pattern}.md")
+        criteria = [
+            read_text(CRITERIA_DIR / "general.md"),
+            read_pattern_text(CRITERIA_DIR, pattern),
+        ]
+        payload["hodnotiace_kriteria"] = "\n\n".join(item for item in criteria if item)
+        payload["teoreticky_kontext"] = read_pattern_text(LECTURES_DIR, pattern)
 
     payload["spravne_riesenie"] = payload["referencne_riesenie"]
     return payload

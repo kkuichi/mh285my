@@ -23,6 +23,7 @@ import requests
 # Model z Ollama
 MODEL_NAME = os.getenv("MODEL_NAME", "gpt-oss:20b")
 # Cesta k CSV súboru s odpoveďami študentov, defaultne je v priečinku "data"
+# Ak env CSV_INPUT nie je nastavená, použije sa "data/quiz_attempts.csv"
 CSV_INPUT = os.getenv("CSV_INPUT")
 
 BASE_DIR = Path(__file__).parent
@@ -107,7 +108,6 @@ def call_ollama(prompt: str) -> tuple[str, float]:
         requests.get(OLLAMA_BASE_URL, timeout=5)
     except requests.exceptions.ConnectionError:
         print(f"Chyba: Nedá sa pripojiť k Ollama na {OLLAMA_BASE_URL}")
-        print("Skontroluj, či beží 'ollama serve'.")
         sys.exit(1)
 
     payload = {

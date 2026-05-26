@@ -1,0 +1,13 @@
+# MXFP4 on GPT-OSS 120B requires a newer PyTorch stack than torch 2.6.
+# If you are reinstalling the env, use a CUDA-enabled PyTorch 2.7+ wheel.
+torch>=2.7.0
+transformers==4.57.6
+peft==0.18.1
+trl==0.29.0
+datasets==4.6.1
+accelerate>=0.28.0
+pandas
+safetensors
+kernels
+triton>=3.4.0
+packaging

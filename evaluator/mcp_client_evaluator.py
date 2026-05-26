@@ -22,13 +22,19 @@ from mcp.client.stdio import stdio_client
 
 
 # ---------------------------- NASTAVENIA ----------------------------
-
+#Nastavenie modelu z Ollama
 MODEL_NAME = os.getenv("MODEL_NAME", "gpt-oss:20b")
+# Cesta k CSV súboru s odpoveďami študentov, defaultne je v priečinku "data"
+# Ak env CSV_INPUT nie je nastavená, použije sa "data/quiz_attempts.csv"
 CSV_INPUT = os.getenv("CSV_INPUT")
 
 BASE_DIR = Path(__file__).parent
 DATA_DIR = BASE_DIR / "data"
+
+#Priecinok v ktorom sa budú ukladať výsledky
 RESULTS_DIR = BASE_DIR / "results"
+
+#Cesta k skriptu MCP servera
 MCP_SERVER_SCRIPT = BASE_DIR / "mcp_server.py"
 
 OLLAMA_CONFIG = {
@@ -219,11 +225,13 @@ def create_grading_prompt(
     max_points: float,
     context: dict,
 ) -> tuple[str, dict]:
-    """Vytvorí MCP prompt bez vloženia referenčného riešenia."""
+    """Vytvorí MCP prompt z kontextu V1 KB."""
     pattern = context.get("vzor", "")
     calibration_included = bool((context.get("kalibracne_priklady") or "").strip())
     criteria_included = bool((context.get("hodnotiace_kriteria") or "").strip())
     lecture_included = bool((context.get("teoreticky_kontext") or "").strip())
+    solution = context.get("spravne_riesenie") or context.get("referencne_riesenie", "")
+    solution_included = bool(solution.strip())
 
     context_block = "".join([
         format_section("Návrhový vzor", pattern),
@@ -236,6 +244,7 @@ def create_grading_prompt(
         format_section("Hodnotiace kritériá", context.get("hodnotiace_kriteria", "")),
         format_section("Krátky teoretický kontext", context.get("teoreticky_kontext", "")),
         format_section("Kalibračné príklady", context.get("kalibracne_priklady", "")) if calibration_included else "",
+        format_section("Vzorové riešenie iba pre orientáciu", solution),
     ])
 
     prompt = f"""Rola: Si vysokoškolský učiteľ predmetu objektovo-orientovaného návrhu a programovania.
@@ -244,6 +253,7 @@ Hodnotíš odpovede študentov 2. ročníka bakalárskeho štúdia.
 Kontext zo znalostnej bázy MCP:
 {context_block}
 
+Vzorové riešenie použi iba ako orientačný kontext. Neporovnávaj študentský kód riadok po riadku a uznaj aj iné správne implementácie.
 
 ZADANIE (maximum {max_points:g} bodov):
 {question}
@@ -260,9 +270,11 @@ Výstup vráť iba ako JSON v tomto formáte:
 Vráť iba JSON."""
 
     return prompt, {
+        "policy": "mcp_v1_context_with_reference_solution",
         "calibration_included": calibration_included,
         "criteria_included": criteria_included,
         "lecture_included": lecture_included,
+        "solution_included": solution_included,
         "context_found": bool(pattern or context_block.strip()),
     }
 
